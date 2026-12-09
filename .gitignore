@@ -1,0 +1,5 @@
+# Compiled Java bytecode
+*.class
+
+# Local runtime inventory data
+inventory.csv
