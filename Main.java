@@ -6,17 +6,19 @@ import java.util.Scanner;
  * Console entry point for the Inventory Management System.
  */
 public class Main {
+    private static final String COMPANY_NAME = Inventory.DEFAULT_COMPANY_NAME;
     private static final String DEFAULT_DATA_FILE = "inventory.csv";
 
     public static void main(String[] args) {
         String dataFile = args.length > 0 ? args[0] : DEFAULT_DATA_FILE;
         Scanner scanner = new Scanner(System.in);
-        Inventory inventory = new Inventory();
+        Inventory inventory = new Inventory(COMPANY_NAME);
 
+        System.out.println("===== " + inventory.getCompanyName() + " - Inventory Management System =====");
         loadInitialInventory(inventory, dataFile);
 
         while (true) {
-            printMenu();
+            printMenu(inventory.getCompanyName());
             Integer choice = readInt(scanner, "Enter choice: ");
             if (choice == null) {
                 saveQuietly(inventory, dataFile);
@@ -54,7 +56,7 @@ public class Main {
                     break;
                 case 10:
                     handleManualSave(inventory, dataFile);
-                    System.out.println("Exiting Inventory Management System. Goodbye!");
+                    System.out.println("Exiting " + inventory.getCompanyName() + " Inventory System. Goodbye!");
                     scanner.close();
                     return;
                 default:
@@ -65,10 +67,10 @@ public class Main {
         scanner.close();
     }
 
-    private static void printMenu() {
-        System.out.println("\n===== Inventory Menu =====");
+    private static void printMenu(String companyName) {
+        System.out.println("\n===== " + companyName + " Menu =====");
         System.out.println("1. Add Product");
-        System.out.println("2. Update Stock (Set / Restock / Sell)");
+        System.out.println("2. Update Stock (Add + / Sell -)");
         System.out.println("3. View All Products");
         System.out.println("4. Calculate Total Inventory Value");
         System.out.println("5. Delete Product");
@@ -153,7 +155,7 @@ public class Main {
         }
 
         System.out.println("Selected: " + existing);
-        Integer mode = readInt(scanner, "Choose mode (1 = Set exact, 2 = Restock +, 3 = Sell -): ");
+        Integer mode = readInt(scanner, "Choose mode (1 = Add stock +, 2 = Sell stock -): ");
         if (mode == null) {
             return;
         }
@@ -161,34 +163,22 @@ public class Main {
         boolean updated = false;
         switch (mode) {
             case 1: {
-                Integer newQuantity = readInt(scanner, "Enter new quantity: ");
-                if (newQuantity == null) {
-                    return;
-                }
-                if (newQuantity < 0) {
-                    System.out.println("Error: Quantity cannot be negative. Stock not updated.");
-                    return;
-                }
-                updated = inventory.updateStock(id, newQuantity);
-                break;
-            }
-            case 2: {
                 Integer addAmount = readInt(scanner, "Enter quantity to add: ");
                 if (addAmount == null) {
                     return;
                 }
                 if (addAmount <= 0) {
-                    System.out.println("Error: Restock amount must be greater than 0.");
+                    System.out.println("Error: Quantity to add must be greater than 0.");
                     return;
                 }
-                updated = inventory.restockProduct(id, addAmount);
+                updated = inventory.updateStock(id, addAmount);
                 if (!updated) {
-                    System.out.println("Error: Restock amount exceeds maximum supported stock.");
+                    System.out.println("Error: Added quantity exceeds maximum supported stock.");
                     return;
                 }
                 break;
             }
-            case 3: {
+            case 2: {
                 Integer sellAmount = readInt(scanner,
                         "Enter quantity to sell (available: " + existing.getQuantity() + "): ");
                 if (sellAmount == null) {
@@ -207,7 +197,7 @@ public class Main {
                 break;
             }
             default:
-                System.out.println("Invalid mode. Please choose 1, 2, or 3.");
+                System.out.println("Invalid mode. Please choose 1 or 2.");
                 return;
         }
 

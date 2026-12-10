@@ -13,12 +13,26 @@ import java.util.List;
  * persistence.
  */
 public class Inventory {
+    public static final String DEFAULT_COMPANY_NAME = "Khandeshwar Inventory Solutions";
     public static final int DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
+    private final String companyName;
     private final ArrayList<Product> products;
 
     public Inventory() {
+        this(DEFAULT_COMPANY_NAME);
+    }
+
+    public Inventory(String companyName) {
+        if (companyName == null || companyName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Company name cannot be empty.");
+        }
+        this.companyName = companyName.trim();
         this.products = new ArrayList<>();
+    }
+
+    public String getCompanyName() {
+        return companyName;
     }
 
     /**
@@ -74,22 +88,27 @@ public class Inventory {
     }
 
     /**
-     * Updates the stock quantity of an existing product.
+     * Adds stock quantity to an existing product without overriding existing stock.
      *
-     * @param id          ID of the product to update
-     * @param newQuantity new non-negative stock quantity
+     * @param id            ID of the product to update
+     * @param addedQuantity non-negative quantity to add to current stock
      * @return true if the product was found and updated; false otherwise
      */
-    public boolean updateStock(int id, int newQuantity) {
-        if (newQuantity < 0) {
+    public boolean updateStock(int id, int addedQuantity) {
+        if (addedQuantity < 0) {
             return false;
         }
         Product product = findProductById(id);
         if (product == null) {
             return false;
         }
-        product.setQuantity(product.getQuantity() + newQuantity);
-        return true;
+        try {
+            int updated = Math.addExact(product.getQuantity(), addedQuantity);
+            product.setQuantity(updated);
+            return true;
+        } catch (ArithmeticException e) {
+            return false;
+        }
     }
 
     /**
@@ -217,7 +236,7 @@ public class Inventory {
             System.out.println("Inventory is empty. No products to display.");
             return;
         }
-        System.out.println("\n--- Current Inventory ---");
+        System.out.println("\n--- " + companyName + " Inventory ---");
         for (Product product : products) {
             String lowStockTag = product.getQuantity() < DEFAULT_LOW_STOCK_THRESHOLD ? " [LOW STOCK]" : "";
             System.out.println(product + lowStockTag);

@@ -21,6 +21,7 @@ public class InventoryTest {
         testProductSettersValidation();
         testEditProduct();
         testRestockAndSellProduct();
+        testCompanyName();
         System.out.println("All InventoryTest checks passed!");
     }
 
@@ -36,8 +37,13 @@ public class InventoryTest {
         inventory.addProduct(new Product(1, "Pen", 10.0, 5));
         inventory.addProduct(new Product(2, "Notebook", 50.0, 2));
 
-        assertTrue(inventory.updateStock(1, 10), "Should update Pen stock to 10");
-        assertEquals(200.0, inventory.calculateTotalValue(), "Total value should be 200.0");
+        assertTrue(inventory.updateStock(1, 10), "Should add 10 to Pen stock (5 + 10 = 15)");
+        assertEquals(15, inventory.findProductById(1).getQuantity(), "Pen quantity should be 15");
+        assertEquals(250.0, inventory.calculateTotalValue(), "Total value should be 250.0");
+
+        inventory.addProduct(new Product(3, "MaxItem", 1.0, Integer.MAX_VALUE));
+        assertFalse(inventory.updateStock(3, 1), "updateStock past Integer.MAX_VALUE should fail safely");
+        assertEquals(Integer.MAX_VALUE, inventory.findProductById(3).getQuantity(), "MaxItem quantity unchanged");
     }
 
     private static void testUpdateMissingProduct() {
@@ -215,6 +221,23 @@ public class InventoryTest {
         inventory.addProduct(new Product(2, "MaxItem", 1.0, Integer.MAX_VALUE));
         assertFalse(inventory.restockProduct(2, 1), "Restocking past Integer.MAX_VALUE should fail safely");
         assertEquals(Integer.MAX_VALUE, inventory.findProductById(2).getQuantity(), "MaxItem quantity unchanged");
+    }
+
+    private static void testCompanyName() {
+        Inventory defaultInv = new Inventory();
+        assertTrue(Inventory.DEFAULT_COMPANY_NAME.equals(defaultInv.getCompanyName()),
+                "Default company name should match constant");
+
+        Inventory customInv = new Inventory("  Acme Corp  ");
+        assertTrue("Acme Corp".equals(customInv.getCompanyName()), "Custom company name should be trimmed");
+
+        boolean blankRejected = false;
+        try {
+            new Inventory("   ");
+        } catch (IllegalArgumentException e) {
+            blankRejected = true;
+        }
+        assertTrue(blankRejected, "Blank company name should be rejected");
     }
 
     private static void assertTrue(boolean condition, String message) {
